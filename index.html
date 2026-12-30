@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pivot-Walker Studio</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
+  <link rel="stylesheet" href="./css/style.css" />
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three.module.js" } }
+  </script>
+</head>
+<body>
+  <div id="studio">
+    <main id="stage">
+      <div id="viewport"></div>
+
+      <div id="loader">
+        <div class="loader-card">
+          <div class="loader-ring"></div>
+          <div class="loader-title">Loading Pivot-Walker</div>
+          <div class="loader-sub" id="loader-status">Starting 3D engine…</div>
+        </div>
+      </div>
+
+      <div class="stage-top">
+        <header class="brand-badge"
+          data-tip-title="Pivot-Walker"
+          data-tip="Design your own 2-piece alternating-hinge puzzle right in the browser — ready to 3D print with no supports.">
+          <img src="./assets/favicon.svg" alt="" width="24" height="24" />
+          <div class="brand-text">
+            <div class="brand-name">PIVOT-WALKER</div>
+            <div class="brand-sub">3D Puzzle Studio · v1.0</div>
+          </div>
+        </header>
+
+        <nav class="hud-bar top-hud" aria-label="Viewport controls">
+          <div class="seg-group" id="view-pills">
+            <button type="button" class="pill active" data-view="sealed"
+              data-tip-title="Sealed" data-tip="Shows both halves locked together.">Sealed</button>
+            <button type="button" class="pill" data-view="exploded"
+              data-tip-title="Exploded" data-tip="Lifts the cap up so you can see the pins and tracks.">Exploded</button>
+            <button type="button" class="pill" data-view="plate"
+              data-tip-title="Print Plate" data-tip="Both halves flat on the print bed, ready to slice.">Print Plate</button>
+            <button type="button" class="pill" data-view="piece_a"
+              data-tip-title="Base A" data-tip="View the carved track base on its own.">Base A</button>
+            <button type="button" class="pill" data-view="piece_b"
+              data-tip-title="Cap B" data-tip="View the cap and its two mushroom pins.">Cap B</button>
+          </div>
+          <div class="hud-sep"></div>
+          <div class="toggle-group">
+            <button type="button" class="chip" id="btn-xray"
+              data-tip-title="X-Ray" data-tip="Makes the cap see-through and shows the solution path.">X-Ray</button>
+            <button type="button" class="chip active" id="btn-edges"
+              data-tip-title="Edges" data-tip="Toggles crisp outline edges on the 3D model.">Edges</button>
+            <button type="button" class="chip" id="btn-fit"
+              data-tip-title="Fit Camera (F)" data-tip="Re-centers the puzzle in view. Shortcut: F.">Fit</button>
+            <button type="button" class="chip help-btn" id="btn-help" aria-label="Help and Nerd Info"
+              data-tip-title="Help &amp; Nerd Info (?)" data-tip="Quick guide, print tips, and the math behind the puzzle.">?</button>
+          </div>
+        </nav>
+      </div>
+
+      <div class="stage-bottom">
+        <div class="telemetry" id="telemetry">
+          <span class="t-badge neutral" id="tel-level"
+            data-tip-title="Move Summary" data-tip="LVL = total moves. B = Big-pin pivots, S = Small-pin pivots, SL = straight slides.">LVL —</span>
+          <span class="t-badge pass" id="tel-lock"
+            data-tip-title="Vertical Lock" data-tip="Pins stay trapped inside the dovetail tracks until reaching the twin keyhole exit.">Z-LOCK ✓</span>
+          <span class="t-badge pass" id="tel-overhang"
+            data-tip-title="Max Overhang" data-tip="Under 45° prints cleanly with supports off.">≤ 35.0°</span>
+          <span class="t-badge pass" id="tel-islands"
+            data-tip-title="Print Safety" data-tip="0 means nothing floats in mid-air while printing.">0 ISLANDS</span>
+          <span class="t-badge pass" id="tel-coll"
+            data-tip-title="Path Clearance" data-tip="0.000 means the pins swing and slide smoothly with zero clipping.">0.000 COLL</span>
+        </div>
+
+        <div class="hud-bar bottom-hud">
+          <button type="button" class="play-btn" id="btn-play" aria-label="Animate solve"
+            data-tip-title="Play Solution (Space)" data-tip="Animates every pivot, slide, and the final lift-out with X-Ray on.">
+            <span id="play-icon">▶</span>
+          </button>
+          <div class="speed-pills" id="speed-pills">
+            <button type="button" class="spd" data-speed="0.5" data-tip-title="Half Speed" data-tip="Plays slowly.">0.5×</button>
+            <button type="button" class="spd active" data-speed="1" data-tip-title="Normal Speed" data-tip="Standard speed.">1×</button>
+            <button type="button" class="spd" data-speed="2" data-tip-title="Double Speed" data-tip="Plays twice as fast.">2×</button>
+          </div>
+          <div class="scrubber-wrap" data-tip-title="Solution Scrubber" data-tip="Drag to watch the cap walk step by step to the exit.">
+            <div class="scrubber-meta">
+              <span id="step-label">Start · Step 0 / 16</span>
+              <span id="step-dir" class="dir-tag" data-tip-title="Move Type" data-tip="BIG = big pin swings around small. SMALL = small pin swings around big. SLIDE = straight move.">START</span>
+            </div>
+            <input type="range" id="step-slider" min="0" max="16" step="0.02" value="0" aria-label="Solve step scrubber" />
+          </div>
+        </div>
+      </div>
+
+      <div id="toast" role="status" aria-live="polite"></div>
+    </main>
+
+    <aside id="drawer">
+      <div class="drawer-tabs" role="tablist">
+        <button type="button" class="tab active" data-tab="design" role="tab"
+          data-tip-title="Design" data-tip="Choose a board, evolve a new maze, and tune size & fit.">Design</button>
+        <button type="button" class="tab" data-tab="print" role="tab"
+          data-tip-title="Grip &amp; Print" data-tip="Pick Blind Lid or Compact Puck and check print safety.">Grip &amp; Print</button>
+        <button type="button" class="tab" data-tab="map" role="tab"
+          data-tip-title="Map &amp; Solution" data-tip="See the live track map or reveal the move list.">Map &amp; Solution</button>
+      </div>
+
+      <div class="drawer-body">
+        <!-- TAB 1: DESIGN -->
+        <section class="tab-panel active" id="panel-design">
+          <div class="field-label">Presets</div>
+          <div class="preset-grid" id="preset-grid"></div>
+
+          <div class="card">
+            <div class="card-row">
+              <div class="seed-box" data-tip-title="Seed" data-tip="A number that reproduces this exact maze every time.">
+                <label class="field-label" for="inp-seed">Seed</label>
+                <input type="number" id="inp-seed" min="0" max="999999999" value="2026" />
+              </div>
+              <button type="button" class="btn-brass" id="btn-evolve"
+                data-tip-title="Evolve New" data-tip="Generates a fresh random maze. If Min LVL is set, retries automatically until it hits your target.">
+                <span id="btn-evolve-label">↻ Evolve New</span>
+              </button>
+            </div>
+            <div class="min-lvl-wrap"
+              data-tip-title="Min LVL" data-tip="Keeps trying seeds until a maze hits at least this many moves. Doesn't change your current maze.">
+              <div class="sl-head">
+                <span>Evolve Min LVL</span>
+                <strong id="val-minLevel" class="min-lvl-val off">Off (any)</strong>
+              </div>
+              <input type="range" id="inp-minLevel" min="3" max="26" step="1" value="3" aria-label="Minimum level target" />
+              <div class="max-lvl-note" id="max-lvl-note"
+                data-tip-title="Expected Range" data-tip="Typical and rare max moves measured for the selected board."></div>
+            </div>
+            <div class="build-meta" id="build-meta">Ready</div>
+          </div>
+
+          <div class="card">
+            <div class="field-label" data-tip-title="Board Size" data-tip="Bigger boards fit more nodes, curves, and longer paths.">Board Layout</div>
+            <div class="board-pills" id="board-pills">
+              <button type="button" data-board="oct4">4×4 Oct</button>
+              <button type="button" data-board="grid4">4×4 Full</button>
+              <button type="button" class="active" data-board="oct5">5×5 Oct</button>
+              <button type="button" data-board="grid5">5×5 Full</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="slider-row" data-tip-title="Pin Spacing (Pitch)" data-tip="Distance between the two pins. Larger makes thicker walls and a bigger puck.">
+              <div class="sl-head"><span>Pin Spacing</span><strong id="val-pitch">19.0 mm</strong></div>
+              <input type="range" id="inp-pitch" min="19.0" max="24.0" step="0.5" value="19.0" />
+            </div>
+            <div class="slider-row" data-tip-title="Sliding Clearance" data-tip="Gap around the pins in the tracks. 0.32 mm glides nicely on most printers.">
+              <div class="sl-head"><span>Sliding Clearance</span><strong id="val-clearance">0.32 mm</strong></div>
+              <input type="range" id="inp-clearance" min="0.20" max="0.40" step="0.02" value="0.32" />
+            </div>
+          </div>
+
+          <div class="hint-card">
+            <strong>How it feels:</strong> One pin locks in a pocket while the other swings in a
+            <code>90°</code> arc — like a compass walking through a hidden maze. Click <b>X-Ray</b>
+            and hit <b>▶ Play</b> to watch it go!
+          </div>
+        </section>
+
+        <!-- TAB 2: GRIP & PRINT -->
+        <section class="tab-panel" id="panel-print">
+          <div class="field-label">Cap Cover Style</div>
+          <div class="seg-wide" id="cap-style-pills">
+            <button type="button" class="active" data-cap="blind"
+              data-tip-title="Full Blind Lid" data-tip="Wide enough to hide every track from every position — zero peeking!">Full Blind Lid</button>
+            <button type="button" data-cap="compact"
+              data-tip-title="Compact Puck" data-tip="Matches the base size for a smaller print (some outer tracks peek out near edges).">Compact Puck</button>
+          </div>
+
+          <div class="card">
+            <div class="slider-row" data-tip-title="Rim Rounding" data-tip="Softens the cap edge so it feels pleasant while pivoting and sliding.">
+              <div class="sl-head"><span>Rim Rounding</span><strong id="val-capRim">2.2 mm</strong></div>
+              <input type="range" id="inp-capRim" min="1.4" max="3.4" step="0.1" value="2.2" />
+            </div>
+            <div class="mini-note" id="size-note">Base Ø — · Cap Ø —</div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Print Check</div>
+            <table class="audit-table">
+              <thead><tr><th>Metric</th><th>Base A</th><th>Cap B</th></tr></thead>
+              <tbody id="audit-tbody"></tbody>
+            </table>
+            <div class="audit-summary" id="audit-summary"
+              data-tip-title="Collision &amp; Bed Fit" data-tip="Confirms zero clipping along every move and checks that both halves fit your print bed."></div>
+          </div>
+
+          <div class="hint-card">
+            <strong>Print Tips:</strong> Supports <b>OFF</b>, <b>0.16–0.20 mm</b> layers,
+            <b>3–4 walls</b>, <b>15–20% gyroid</b> infill. Both halves print completely flat with
+            zero cleanup. If a pin feels tight at first, slide it through the tracks a few times to break in.
+          </div>
+        </section>
+
+        <!-- TAB 3: MAP & SOLUTION -->
+        <section class="tab-panel" id="panel-map">
+          <div class="field-label">Live Track Map</div>
+          <div class="map-frame">
+            <canvas id="track-canvas" width="640" height="480"
+              data-tip-title="Track Map" data-tip="Shows Wide (brass/pink) and Narrow (teal/blue) tracks plus live pin positions."></canvas>
+            <div class="map-legend">
+              <span><i style="background:#E0A952"></i>Wide Straight</span>
+              <span><i style="background:#2DD4BF"></i>Narrow Straight</span>
+              <span><i style="background:#F472B6"></i>Wide Arc</span>
+              <span><i style="background:#38BDF8"></i>Narrow Arc</span>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="inline-row">
+              <span class="card-title" style="margin:0;">Solution Sequence</span>
+              <button type="button" class="btn-ghost" id="btn-spoiler"
+                data-tip-title="Spoiler Toggle" data-tip="Show or hide the step-by-step moves.">Reveal Spoiler</button>
+            </div>
+            <div id="spoiler-box" class="spoiler hidden">
+              <div class="sp-label">Open / Solve</div>
+              <div class="sp-moves" id="moves-fwd"></div>
+              <div class="sp-label" style="margin-top:8px;">Close / Reassemble</div>
+              <div class="sp-moves rev" id="moves-rev"></div>
+            </div>
+            <div id="spoiler-veil" class="spoiler-veil">
+              Hidden by default so you can solve it blind.
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <footer class="drawer-footer">
+        <button type="button" class="btn-primary-export" id="btn-exp-3mf"
+          data-tip-title="Export 3MF Plate" data-tip="Both halves on one plate in two colors for Bambu, Orca, or PrusaSlicer.">Export 3MF Plate (Both Halves)</button>
+        <div class="export-row">
+          <button type="button" class="btn-exp" id="btn-exp-a" data-tip-title="Base A STL" data-tip="Downloads just the track base.">Base A STL</button>
+          <button type="button" class="btn-exp" id="btn-exp-b" data-tip-title="Cap B STL" data-tip="Downloads just the two-pin cap.">Cap B STL</button>
+          <button type="button" class="btn-exp" id="btn-exp-plate" data-tip-title="Plate STL" data-tip="Downloads both halves combined in one file.">Plate STL</button>
+        </div>
+        <div class="export-row">
+          <button type="button" class="btn-exp" id="btn-exp-card" data-tip-title="Solution Card" data-tip="Printable fold-up card with the solution hidden inside.">Solution Card</button>
+          <button type="button" class="btn-exp" id="btn-share" data-tip-title="Share Link" data-tip="Copies a link reproducing this exact puzzle.">Share Link</button>
+          <button type="button" class="btn-exp" id="btn-save" data-tip-title="Save JSON" data-tip="Saves a backup file of this puzzle.">Save JSON</button>
+          <button type="button" class="btn-exp" id="btn-load" data-tip-title="Load" data-tip="Opens a saved .pwalker backup file.">Load</button>
+        </div>
+        <input type="file" id="file-load" accept=".pwalker,.json" hidden />
+      </footer>
+    </aside>
+  </div>
+
+  <!-- Help & Nerd Info Modal -->
+  <div id="help-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="help-modal-title" hidden>
+    <div class="modal-card">
+      <div class="modal-head">
+        <div class="modal-title-row">
+          <h2 id="help-modal-title">Pivot-Walker Guide</h2>
+          <div class="seg-mini modal-tabs" role="tablist">
+            <button type="button" class="active" data-htab="quick" role="tab">Quick Help</button>
+            <button type="button" data-htab="nerd" role="tab">Nerd Info</button>
+          </div>
+        </div>
+        <button type="button" class="modal-close" id="btn-help-close" aria-label="Close guide">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="modal-pane active" id="hpane-quick">
+          <div class="nerd-section">
+            <h3>What It Is</h3>
+            <p>A flat 2-piece mechanical puzzle. Under the brass cap sit two rigid pins — one big, one small — trapped in carved tracks. Keep the cap flat and "walk" the pins from spot to spot using 90° swings and straight slides until both line up with the twin keyhole exit.</p>
+          </div>
+          <div class="nerd-section">
+            <h3>Controls &amp; Shortcuts</h3>
+            <ul class="help-list">
+              <li><b>Drag / Scroll:</b> Rotate and zoom the 3D view.</li>
+              <li><b>Space:</b> Play or pause the solve animation (auto-enables X-Ray).</li>
+              <li><b>F:</b> Fit camera. <b>?</b> / <b>Esc:</b> Open or close this guide.</li>
+            </ul>
+          </div>
+          <div class="nerd-section">
+            <h3>Printing Tips</h3>
+            <ul class="help-list">
+              <li><b>Supports OFF</b> — every overhang is ≤ 35°.</li>
+              <li><b>0.16–0.20 mm</b> layers, <b>3–4 walls</b>, <b>15–20% gyroid</b> infill.</li>
+              <li>Try <b>Pocket 12</b> first to dial in <b>Sliding Clearance</b> (0.32 mm works well on most printers).</li>
+            </ul>
+          </div>
+        </div>
+        <div class="modal-pane" id="hpane-nerd">
+          <div class="nerd-section">
+            <h3>Live Engineering Snapshot</h3>
+            <div class="nerd-grid" id="nerd-live-stats"></div>
+          </div>
+          <div class="nerd-section">
+            <h3>SE(2) Alternating-Hinge State Space</h3>
+            <p>States are directed adjacent node pairs <code>(B, S)</code> (32 on <code>oct4</code> up to 80 on <code>grid5</code>). The Big Pin (<code>Ø5.91 mm</code> head) fits Wide tracks only, while the Small Pin (<code>Ø4.20 mm</code> head) fits both Wide and Narrow tracks — making <code>(B, S)</code> and <code>(S, B)</code> distinct and forcing blind 3-point turns. Every transition is strictly reversible, allowing exact single-source reverse-BFS diameter scoring.</p>
+          </div>
+          <div class="nerd-section">
+            <h3>35° Dovetail &amp; Keyhole Exit Invariant</h3>
+            <p>Tracks are extruded/revolved <code>35.0°</code> dovetail grooves (<code>z=2.4..8.8 mm</code>) with <code>Manifold.revolve(profile, 32, 90)</code> quarter-circle pivot arcs. Node degree is capped at <code>≤ 3</code> and <code>exitS</code> is strictly forbidden from touching any Wide track, guaranteeing the Big Pin physically cannot lift out backwards. Continuous half-step Boolean checks verify <code>0.0000 mm³</code> path collision and solid Z-lock blocking.</p>
+          </div>
+          <div class="nerd-section">
+            <h3>Blind Lid Coverage &amp; Solver Benchmarks</h3>
+            <p>In <b>Full Blind Lid</b> mode, <code>R_cap</code> is computed from the exact worst-case distance between every reachable state midpoint and every active track node plus outer groove margin — hiding 100% of tracks at all times. Benchmarked at ~<code>4.2 ms/seed</code> via Reverse Compass-Walk evolution: <code>oct4</code> hits ~12–15, <code>grid4</code> ~15–22, <code>oct5</code> ~15–21, and <code>grid5</code> ~17–31+ moves.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="studio-tip" class="studio-tip" role="tooltip" aria-hidden="true"></div>
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
