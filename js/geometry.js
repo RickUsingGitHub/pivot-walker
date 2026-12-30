@@ -18,6 +18,10 @@ const SMALL_HEAD_H = 0.72;
 const SMALL_HEAD_R = SMALL_NECK_R + SMALL_HEAD_H * TAN45; // 1.558 mm (Ø3.12 mm)
 const HEAD_RIM = 0.70; // flat cylindrical bearing band at bottom of each head
 
+// Underside Lock Sight Holes beneath Start (B, S) — confirms "Fully Locked"
+const BIG_SIGHT_R = 1.80;   // Ø3.6 mm (< BIG_HEAD_R 2.278, > SMALL_HEAD_R 1.558)
+const SMALL_SIGHT_R = 1.20; // Ø2.4 mm (< SMALL_HEAD_R 1.558)
+
 // Vertical stack (mm) — assembled height 10.8 mm
 const Z_FLOOR = 1.80;
 const Z_VERT = 3.60;
@@ -201,6 +205,12 @@ function buildPieceA(wasm, puzzle, params, rBase) {
   const narrowR = SMALL_HEAD_R + params.clearance;
   cuts.push(Manifold.cylinder(Z_BASE_TOP - Z_FLOOR + 0.8, wideR, wideR, 36).translate([exBX, exBY, Z_FLOOR]));
   cuts.push(Manifold.cylinder(Z_BASE_TOP - Z_FLOOR + 0.8, narrowR, narrowR, 32).translate([exSX, exSY, Z_FLOOR]));
+
+  // Bottom Lock Sight Holes beneath Start (B, S) — flip Base A to verify "Fully Locked"
+  const [stBX, stBY] = nodeWorldXY(puzzle.N, puzzle.startB, params.pitch);
+  const [stSX, stSY] = nodeWorldXY(puzzle.N, puzzle.startS, params.pitch);
+  cuts.push(Manifold.cylinder(Z_FLOOR + 0.4, BIG_SIGHT_R, BIG_SIGHT_R, 32).translate([stBX, stBY, -0.2]));
+  cuts.push(Manifold.cylinder(Z_FLOOR + 0.4, SMALL_SIGHT_R, SMALL_SIGHT_R, 28).translate([stSX, stSY, -0.2]));
 
   const cutUnion = Manifold.union(cuts);
   for (const c of cuts) c.delete();

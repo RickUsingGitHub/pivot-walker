@@ -30,7 +30,7 @@
           <img src="./assets/favicon.svg" alt="" width="24" height="24" />
           <div class="brand-text">
             <div class="brand-name">PIVOT-WALKER</div>
-            <div class="brand-sub">3D Puzzle Studio · v1.1</div>
+            <div class="brand-sub">3D Puzzle Studio · v1.2</div>
           </div>
         </header>
 
@@ -160,9 +160,9 @@
           </div>
 
           <div class="hint-card">
-            <strong>How it feels:</strong> One pin locks in a pocket while the other swings in a
-            <code>90°</code> arc — like a compass walking through a hidden maze. Click <b>X-Ray</b>
-            and hit <b>▶ Play</b> to watch it go!
+            <strong>How to set up &amp; solve:</strong> Drop the cap in at the Twin Keyhole, then
+            walk it away until both pins fill the <b>two sight holes</b> underneath Base A (green
+            rings on the map) — that's <b>Fully Locked</b>! Solve blind back to the keyhole to pop it free.
           </div>
         </section>
 
@@ -206,12 +206,13 @@
           <div class="field-label">Live Track Map</div>
           <div class="map-frame">
             <canvas id="track-canvas" width="640" height="480"
-              data-tip-title="Track Map" data-tip="Shows Wide (brass/pink) and Narrow (teal/blue) tracks plus live pin positions."></canvas>
+              data-tip-title="Track Map" data-tip="Shows Wide/Narrow tracks, live pins, green dashed Start sight holes, and gold/teal Keyhole Exit."></canvas>
             <div class="map-legend">
               <span><i style="background:#E0A952"></i>Wide Straight</span>
               <span><i style="background:#2DD4BF"></i>Narrow Straight</span>
               <span><i style="background:#F472B6"></i>Wide Arc</span>
               <span><i style="background:#38BDF8"></i>Narrow Arc</span>
+              <span><i style="background:#3DD68C"></i>Start Sight Holes</span>
             </div>
           </div>
 
@@ -270,7 +271,7 @@
         <div class="modal-pane active" id="hpane-quick">
           <div class="nerd-section">
             <h3>What It Is</h3>
-            <p>A flat 2-piece mechanical puzzle. Under the brass cap sit two rigid pins — one big, one small — trapped in carved tracks. Keep the cap flat and "walk" the pins from spot to spot using 90° swings and straight slides until both line up with the twin keyhole exit.</p>
+            <p>A flat 2-piece mechanical puzzle. Under the brass cap sit two rigid pins — one big, one small — trapped in carved tracks. Drop the cap in at the <b>Twin Keyhole</b> and walk it away until both brass pins fill the <b>two sight holes</b> on the underside of Base A (<b>Fully Locked</b>). Then solve blind back to the keyhole and lift straight off.</p>
           </div>
           <div class="nerd-section">
             <h3>Controls &amp; Shortcuts</h3>
@@ -300,7 +301,7 @@
           </div>
           <div class="nerd-section">
             <h3>44.5° Dovetail &amp; Keyhole Exit Invariant</h3>
-            <p>Tracks are extruded/revolved <code>44.5°</code> flat-rimmed dovetail grooves (<code>z=1.8..6.8 mm</code>) with <code>Manifold.revolve(profile, 32, 90)</code> quarter-circle pivot arcs and a <code>0.70 mm</code> vertical bearing rim on each mushroom pin for crisp Z-lock. Node degree is capped at <code>≤ 3</code> and <code>exitS</code> is strictly forbidden from touching any Wide track, guaranteeing the Big Pin physically cannot lift out backwards. Continuous half-step Boolean checks verify <code>0.0000 mm³</code> path collision and solid Z-lock blocking.</p>
+            <p>Tracks are extruded/revolved <code>44.5°</code> flat-rimmed dovetail grooves (<code>z=1.8..6.8 mm</code>) with <code>Manifold.revolve(profile, 32, 90)</code> quarter-circle pivot arcs and a <code>0.70 mm</code> vertical bearing rim on each mushroom pin for crisp Z-lock. Node degree is capped at <code>≤ 3</code> and <code>exitS</code> is strictly forbidden from touching any Wide track, guaranteeing the Big Pin physically cannot lift out backwards. Two vertical through-floor lock sight holes (<code>Ø3.6 mm</code> under <code>startB</code>, <code>Ø2.4 mm</code> under <code>startS</code>) let you verify the deepest Start state from underneath without exposing any tracks. Continuous half-step Boolean checks verify <code>0.0000 mm³</code> path collision and solid Z-lock blocking.</p>
           </div>
           <div class="nerd-section">
             <h3>Blind Lid Coverage &amp; Solver Benchmarks</h3>

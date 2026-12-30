@@ -61,6 +61,25 @@ async function main() {
     assert.ok(a.startLiftBlock > 1.0, `${label} start Z-lock too weak: ${a.startLiftBlock}`);
     assert.ok(a.backwardsExitBlock > 1.0, `${label} backwards exit not blocked: ${a.backwardsExitBlock}`);
 
+    // Verify underside Lock Sight Holes are cut cleanly through Base A's floor beneath Start (B, S)
+    if (label === "oct4_blind" || label === "oct5_blind") {
+      const baseMf = new wasm.Manifold(new wasm.Mesh({ numProp: 3, vertProperties: g.printA.verts, triVerts: g.printA.indices }));
+      const floorSlice = baseMf.slice(0.5);
+      assert.ok(floorSlice.numVert() > 0, `${label} floor slice empty`);
+      const probe = (xy) => {
+        const dot = wasm.CrossSection.circle(0.4, 16).translate(xy);
+        const ov = wasm.CrossSection.intersection(floorSlice, dot);
+        const area = ov.area();
+        dot.delete(); ov.delete();
+        return area;
+      };
+      assert.equal(probe(g.markers.startB), 0, `${label} startB sight hole blocked`);
+      assert.equal(probe(g.markers.startS), 0, `${label} startS sight hole blocked`);
+      assert.ok(probe([g.rBase - 1.5, 0]) > 0.4, `${label} outer floor unexpectedly hollow`);
+      floorSlice.delete();
+      baseMf.delete();
+    }
+
     console.log(
       `   [GEOM OK] ${label.padEnd(14)} Ø${(g.rBase * 2).toFixed(0)}/${(g.rCap * 2).toFixed(0)} ` +
       `oh=${a.maxOverhangDeg.toFixed(2)}° isl=${a.floatingIslands} coll=${a.maxPathColl.toFixed(4)} ` +

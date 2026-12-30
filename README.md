@@ -16,6 +16,7 @@ Instead of straight cube slides or cylindrical channels, **The Pivot-Walker** wo
 - **Cap B (Walker Cap):** Opaque cover carrying two compact flat-rimmed `44.5°` mushroom pins — a **Big Pin** (`Ø 4.6 mm` head, fits **Wide** tracks only) and a **Small Pin** (`Ø 3.1 mm` head, fits **both**).
 - **Walking Motion:** Anchor one pin in a pocket and swing the other `90°` around it, alternating with straight slides — forcing blind **3-point turns** because Big Pin cannot enter Narrow tracks or exit backwards out of the Small Keyhole.
 - **100% Blind Mode:** In **Full Blind Lid** mode, the cap diameter is automatically sized so zero tracks ever peek out from any reachable state.
+- **Underside Lock Sight Holes:** Two small peepholes through the floor of **Base A** (`Ø 3.6 mm` under `startB`, `Ø 2.4 mm` under `startS`) let you flip the puzzle over and confirm both brass pins are sitting in the deepest **Start** position (**Fully Locked**) without revealing any tracks.
 
 ## Features
 

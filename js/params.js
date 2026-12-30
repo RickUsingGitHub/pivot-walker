@@ -2,7 +2,7 @@
  * Pivot-Walker Studio — Parameters, Boards, Presets, URL Hash & JSON Persistence.
  */
 
-export const APP_VERSION = "1.1.0";
+export const APP_VERSION = "1.2.0";
 
 export const BOARDS = [
   { id: "oct4",  label: "4×4 Oct",  N: 4, octagon: true,  nodeCount: 12, stateCount: 32 },

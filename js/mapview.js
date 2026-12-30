@@ -57,6 +57,17 @@ export function drawTrackMapOnContext(ctx, x, y, w, h, puzzle, geom, stepFloat =
     ctx.stroke();
   }
 
+  // Underside Lock Sight Holes (Start)
+  const [stBX, stBY] = toP(...nodeWorldXY(puzzle.N, puzzle.startB, geom.pitch));
+  const [stSX, stSY] = toP(...nodeWorldXY(puzzle.N, puzzle.startS, geom.pitch));
+  ctx.save();
+  ctx.strokeStyle = "#3DD68C";
+  ctx.lineWidth = 2;
+  ctx.setLineDash([4, 3]);
+  ctx.beginPath(); ctx.arc(stBX, stBY, 8.5, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(stSX, stSY, 6.5, 0, Math.PI * 2); ctx.stroke();
+  ctx.restore();
+
   // Exit craters
   const [exBX, exBY] = toP(...nodeWorldXY(puzzle.N, puzzle.exitB, geom.pitch));
   const [exSX, exSY] = toP(...nodeWorldXY(puzzle.N, puzzle.exitS, geom.pitch));

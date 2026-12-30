@@ -301,6 +301,10 @@ export function renderSolutionCardCanvas(params, puzzle, audit, drawMapFn) {
     "   in the RIGHT orientation, the cap lifts",
     "   straight free!",
     "",
+    "To lock/reset: drop in at the keyhole and walk",
+    "until both brass pins fill the two underside",
+    "sight holes.",
+    "",
     `Specs: ${params.board} · ${params.pitch.toFixed(1)} mm pitch`,
     `Fit: ${params.clearance.toFixed(2)} mm · Max overhang ${audit.maxOverhangDeg.toFixed(1)}°`,
   ];
