@@ -2,7 +2,7 @@
  * Pivot-Walker Studio — Parameters, Boards, Presets, URL Hash & JSON Persistence.
  */
 
-export const APP_VERSION = "1.0.0";
+export const APP_VERSION = "1.1.0";
 
 export const BOARDS = [
   { id: "oct4",  label: "4×4 Oct",  N: 4, octagon: true,  nodeCount: 12, stateCount: 32 },
@@ -16,49 +16,49 @@ export const BOARD_MAP = Object.fromEntries(BOARDS.map((b) => [b.id, b]));
 export const DEFAULT_PARAMS = {
   name: "pivot_walker",
   board: "oct5",
-  pitch: 19.0,
-  clearance: 0.32,
+  pitch: 15.0,
+  clearance: 0.30,
   capStyle: "blind",      // "blind" | "compact"
-  capRim: 2.2,            // 1.4..3.4 mm rounded edge
+  capRim: 1.8,            // 1.0..2.6 mm rounded edge
   seed: 2026,
   minLevel: 0,
   bedX: 256,
   bedY: 256,
 };
 
-export function minSafePitch(clearance = 0.32) {
-  const c = clamp(Number.isFinite(Number(clearance)) ? Number(clearance) : 0.32, 0.20, 0.40);
-  return Math.max(19.0, Math.ceil(((2.955 + c) / 0.174) * 2) / 2);
+export function minSafePitch(clearance = 0.30) {
+  const c = clamp(Number.isFinite(Number(clearance)) ? Number(clearance) : 0.30, 0.20, 0.40);
+  return Math.max(15.0, Math.ceil(((2.278 + c) / 0.174) * 2) / 2);
 }
 
 export const PRESETS = [
   {
     id: "pocket",
     label: "Pocket 12",
-    desc: "Quick palm-size · ~40 min",
+    desc: "Compact palm-size · ~25 min",
     tip: "Compact 12-node octagon with a full blind lid — fast print to test fit and feel.",
-    params: { board: "oct4", pitch: 19.0, clearance: 0.32, capStyle: "blind", capRim: 2.0, seed: 104 },
+    params: { board: "oct4", pitch: 15.0, clearance: 0.30, capStyle: "blind", capRim: 1.6, seed: 104 },
   },
   {
     id: "classic",
     label: "Classic 4×4",
     desc: "Full square · blind lid",
     tip: "All 16 spots in a 4×4 grid with a full blind lid hiding every track.",
-    params: { board: "grid4", pitch: 19.0, clearance: 0.32, capStyle: "blind", capRim: 2.2, seed: 404 },
+    params: { board: "grid4", pitch: 15.0, clearance: 0.30, capStyle: "blind", capRim: 1.8, seed: 404 },
   },
   {
     id: "compass",
     label: "Compass 21",
     desc: "Sweet-spot blind maze",
     tip: "21-node octagon balancing deep alternating-hinge paths with a comfortable grip lid.",
-    params: { board: "oct5", pitch: 19.0, clearance: 0.32, capStyle: "blind", capRim: 2.2, seed: 2026 },
+    params: { board: "oct5", pitch: 15.0, clearance: 0.30, capStyle: "blind", capRim: 1.8, seed: 2026 },
   },
   {
     id: "labyrinth",
     label: "Labyrinth 5×5",
     desc: "Deepest 25-node grid",
     tip: "Maximum 25-node grid with compact puck cap — longest possible paths.",
-    params: { board: "grid5", pitch: 19.0, clearance: 0.32, capStyle: "compact", capRim: 2.4, seed: 505 },
+    params: { board: "grid5", pitch: 15.0, clearance: 0.30, capStyle: "compact", capRim: 2.0, seed: 505 },
   },
 ];
 
@@ -66,11 +66,11 @@ export function clampParams(raw) {
   const p = { ...DEFAULT_PARAMS, ...(raw || {}) };
   p.name = String(p.name || "pivot_walker").replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 48) || "pivot_walker";
   p.board = BOARD_MAP[p.board] ? p.board : "oct5";
-  p.clearance = round2(clamp(Number.isFinite(Number(p.clearance)) ? Number(p.clearance) : 0.32, 0.20, 0.40));
+  p.clearance = round2(clamp(Number.isFinite(Number(p.clearance)) ? Number(p.clearance) : 0.30, 0.20, 0.40));
   const floor = minSafePitch(p.clearance);
-  p.pitch = round2(clamp(Number.isFinite(Number(p.pitch)) ? Number(p.pitch) : 19.0, floor, 24.0));
+  p.pitch = round2(clamp(Number.isFinite(Number(p.pitch)) ? Number(p.pitch) : 15.0, floor, 22.0));
   p.capStyle = p.capStyle === "compact" ? "compact" : "blind";
-  p.capRim = round2(clamp(Number.isFinite(Number(p.capRim)) ? Number(p.capRim) : 2.2, 1.4, 3.4));
+  p.capRim = round2(clamp(Number.isFinite(Number(p.capRim)) ? Number(p.capRim) : 1.8, 1.0, 2.6));
   p.seed = Math.abs(Math.round(Number(p.seed) || 0)) % 999999999;
   const ml = Math.round(Number(p.minLevel) || 0);
   p.minLevel = ml >= 4 ? clamp(ml, 4, 48) : 0;

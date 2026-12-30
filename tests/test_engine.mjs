@@ -32,13 +32,13 @@ async function main() {
 
   // --- Exact manifold-3d Geometry, Overhang, Floating Islands, Kinematic Collision & Z-Lock ---
   const configs = [
-    ["oct4_blind",    { ...DEFAULT_PARAMS, board: "oct4", pitch: 19.0, capStyle: "blind", seed: 104 }],
-    ["grid4_blind",   { ...DEFAULT_PARAMS, board: "grid4", pitch: 19.0, capStyle: "blind", seed: 404 }],
-    ["oct5_blind",    { ...DEFAULT_PARAMS, board: "oct5", pitch: 19.0, capStyle: "blind", seed: 2026 }],
-    ["grid5_compact", { ...DEFAULT_PARAMS, board: "grid5", pitch: 19.0, capStyle: "compact", seed: 505 }],
-    ["clear_024",     { ...DEFAULT_PARAMS, board: "oct4", pitch: 19.0, clearance: 0.24, seed: 104 }],
-    ["clear_040",     { ...DEFAULT_PARAMS, board: "oct4", pitch: 19.5, clearance: 0.40, seed: 104 }],
-    ["grid5_clr040",  { ...DEFAULT_PARAMS, board: "grid5", pitch: 19.5, clearance: 0.40, capStyle: "compact", seed: 505 }],
+    ["oct4_blind",    { ...DEFAULT_PARAMS, board: "oct4", pitch: 15.0, capStyle: "blind", seed: 104 }],
+    ["grid4_blind",   { ...DEFAULT_PARAMS, board: "grid4", pitch: 15.0, capStyle: "blind", seed: 404 }],
+    ["oct5_blind",    { ...DEFAULT_PARAMS, board: "oct5", pitch: 15.0, capStyle: "blind", seed: 2026 }],
+    ["grid5_compact", { ...DEFAULT_PARAMS, board: "grid5", pitch: 15.0, capStyle: "compact", seed: 505 }],
+    ["clear_024",     { ...DEFAULT_PARAMS, board: "oct4", pitch: 15.0, clearance: 0.24, seed: 104 }],
+    ["clear_040",     { ...DEFAULT_PARAMS, board: "oct4", pitch: 15.5, clearance: 0.40, seed: 104 }],
+    ["grid5_clr040",  { ...DEFAULT_PARAMS, board: "grid5", pitch: 15.5, clearance: 0.40, capStyle: "compact", seed: 505 }],
   ];
 
   for (const [label, raw] of configs) {
@@ -53,7 +53,7 @@ async function main() {
     assert.equal(a.pieceB.comps, 1, `${label} Cap B comps=${a.pieceB.comps}`);
     assert.equal(edgeCheck(g.printA.indices).ok, true, `${label} Base A edgeCheck failed`);
     assert.equal(edgeCheck(g.printB.indices).ok, true, `${label} Cap B edgeCheck failed`);
-    assert.ok(a.maxOverhangDeg <= 35.5, `${label} overhang ${a.maxOverhangDeg.toFixed(2)} > 35.5`);
+    assert.ok(a.maxOverhangDeg <= 45.0, `${label} overhang ${a.maxOverhangDeg.toFixed(2)} > 45.0`);
     assert.equal(a.facesOver45, 0, `${label} has faces > 45 deg`);
     assert.equal(a.floatingIslands, 0, `${label} has ${a.floatingIslands} floating islands`);
     assert.equal(a.maxPathColl, 0, `${label} path collision ${a.maxPathColl}`);
@@ -86,10 +86,10 @@ async function main() {
   }
 
   // --- URL Hash, JSON Round-Trip & Level Search ---
-  const clampedHi = clampParams({ pitch: 19.0, clearance: 0.50 });
+  const clampedHi = clampParams({ pitch: 15.0, clearance: 0.50 });
   assert.equal(clampedHi.clearance, 0.40, "clearance should clamp to 0.40 max");
-  assert.equal(clampedHi.pitch, 19.5, "safe pitch floor should clamp to 19.5 at 0.40 clearance");
-  const customP = clampParams({ ...DEFAULT_PARAMS, board: "grid5", pitch: 19.5, clearance: 0.36, capStyle: "compact", capRim: 2.8, seed: 888, minLevel: 24, name: "my_walker" });
+  assert.equal(clampedHi.pitch, 15.5, "safe pitch floor should clamp to 15.5 at 0.40 clearance");
+  const customP = clampParams({ ...DEFAULT_PARAMS, board: "grid5", pitch: 16.0, clearance: 0.36, capStyle: "compact", capRim: 2.2, seed: 888, minLevel: 24, name: "my_walker" });
   assert.deepEqual(paramsFromHash(paramsToHash(customP)), customP);
 
   const pz0 = evolvePuzzle(DEFAULT_PARAMS);

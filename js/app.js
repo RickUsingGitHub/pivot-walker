@@ -277,7 +277,7 @@ function renderNerdLiveStats() {
     ["Reachable States", `${pz.reachable} / ${pz.totalStates}`],
     ["Move Mix", `${pz.nPivotB}B / ${pz.nPivotS}S / ${pz.nSlide}SL`],
     ["Dead Ends / Max Deg", `${pz.deadEnds} / deg≤${pz.maxDeg}`],
-    ["ExitS Narrow Only", pz.exitSIsNarrow ? "YES ✓" : "NO"],
+    ["Exit-S Narrow Only", pz.exitSIsNarrow ? "YES ✓" : "NO"],
     ["Z-Lock / Backwards", `${a.startLiftBlock.toFixed(1)} / ${a.backwardsExitBlock.toFixed(1)} mm³`],
     ["Base / Cap Ø", `${(g.rBase * 2).toFixed(0)} / ${(g.rCap * 2).toFixed(0)} mm`],
     ["Total Mesh Tris", ((g.printA.indices.length + g.printB.indices.length) / 3).toLocaleString()],

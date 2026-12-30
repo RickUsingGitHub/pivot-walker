@@ -30,7 +30,7 @@
           <img src="./assets/favicon.svg" alt="" width="24" height="24" />
           <div class="brand-text">
             <div class="brand-name">PIVOT-WALKER</div>
-            <div class="brand-sub">3D Puzzle Studio · v1.0</div>
+            <div class="brand-sub">3D Puzzle Studio · v1.1</div>
           </div>
         </header>
 
@@ -68,7 +68,7 @@
           <span class="t-badge pass" id="tel-lock"
             data-tip-title="Vertical Lock" data-tip="Pins stay trapped inside the dovetail tracks until reaching the twin keyhole exit.">Z-LOCK ✓</span>
           <span class="t-badge pass" id="tel-overhang"
-            data-tip-title="Max Overhang" data-tip="Under 45° prints cleanly with supports off.">≤ 35.0°</span>
+            data-tip-title="Max Overhang" data-tip="Under 45° prints cleanly with supports off.">≤ 44.5°</span>
           <span class="t-badge pass" id="tel-islands"
             data-tip-title="Print Safety" data-tip="0 means nothing floats in mid-air while printing.">0 ISLANDS</span>
           <span class="t-badge pass" id="tel-coll"
@@ -150,12 +150,12 @@
 
           <div class="card">
             <div class="slider-row" data-tip-title="Pin Spacing (Pitch)" data-tip="Distance between the two pins. Larger makes thicker walls and a bigger puck.">
-              <div class="sl-head"><span>Pin Spacing</span><strong id="val-pitch">19.0 mm</strong></div>
-              <input type="range" id="inp-pitch" min="19.0" max="24.0" step="0.5" value="19.0" />
+              <div class="sl-head"><span>Pin Spacing</span><strong id="val-pitch">15.0 mm</strong></div>
+              <input type="range" id="inp-pitch" min="15.0" max="22.0" step="0.5" value="15.0" />
             </div>
-            <div class="slider-row" data-tip-title="Sliding Clearance" data-tip="Gap around the pins in the tracks. 0.32 mm glides nicely on most printers.">
-              <div class="sl-head"><span>Sliding Clearance</span><strong id="val-clearance">0.32 mm</strong></div>
-              <input type="range" id="inp-clearance" min="0.20" max="0.40" step="0.02" value="0.32" />
+            <div class="slider-row" data-tip-title="Sliding Clearance" data-tip="Gap around the pins in the tracks. 0.30 mm glides nicely on most printers.">
+              <div class="sl-head"><span>Sliding Clearance</span><strong id="val-clearance">0.30 mm</strong></div>
+              <input type="range" id="inp-clearance" min="0.20" max="0.40" step="0.02" value="0.30" />
             </div>
           </div>
 
@@ -178,8 +178,8 @@
 
           <div class="card">
             <div class="slider-row" data-tip-title="Rim Rounding" data-tip="Softens the cap edge so it feels pleasant while pivoting and sliding.">
-              <div class="sl-head"><span>Rim Rounding</span><strong id="val-capRim">2.2 mm</strong></div>
-              <input type="range" id="inp-capRim" min="1.4" max="3.4" step="0.1" value="2.2" />
+              <div class="sl-head"><span>Rim Rounding</span><strong id="val-capRim">1.8 mm</strong></div>
+              <input type="range" id="inp-capRim" min="1.0" max="2.6" step="0.1" value="1.8" />
             </div>
             <div class="mini-note" id="size-note">Base Ø — · Cap Ø —</div>
           </div>
@@ -283,9 +283,9 @@
           <div class="nerd-section">
             <h3>Printing Tips</h3>
             <ul class="help-list">
-              <li><b>Supports OFF</b> — every overhang is ≤ 35°.</li>
+              <li><b>Supports OFF</b> — every overhang is ≤ 45° (`44.5°` max).</li>
               <li><b>0.16–0.20 mm</b> layers, <b>3–4 walls</b>, <b>15–20% gyroid</b> infill.</li>
-              <li>Try <b>Pocket 12</b> first to dial in <b>Sliding Clearance</b> (0.32 mm works well on most printers).</li>
+              <li>Try <b>Pocket 12</b> first to dial in <b>Sliding Clearance</b> (0.30 mm works well on most printers).</li>
             </ul>
           </div>
         </div>
@@ -296,11 +296,11 @@
           </div>
           <div class="nerd-section">
             <h3>SE(2) Alternating-Hinge State Space</h3>
-            <p>States are directed adjacent node pairs <code>(B, S)</code> (32 on <code>oct4</code> up to 80 on <code>grid5</code>). The Big Pin (<code>Ø5.91 mm</code> head) fits Wide tracks only, while the Small Pin (<code>Ø4.20 mm</code> head) fits both Wide and Narrow tracks — making <code>(B, S)</code> and <code>(S, B)</code> distinct and forcing blind 3-point turns. Every transition is strictly reversible, allowing exact single-source reverse-BFS diameter scoring.</p>
+            <p>States are directed adjacent node pairs <code>(B, S)</code> (32 on <code>oct4</code> up to 80 on <code>grid5</code>). The Big Pin (<code>Ø4.56 mm</code> head) fits Wide tracks only, while the Small Pin (<code>Ø3.12 mm</code> head) fits both Wide and Narrow tracks — making <code>(B, S)</code> and <code>(S, B)</code> distinct and forcing blind 3-point turns. Every transition is strictly reversible, allowing exact single-source reverse-BFS diameter scoring.</p>
           </div>
           <div class="nerd-section">
-            <h3>35° Dovetail &amp; Keyhole Exit Invariant</h3>
-            <p>Tracks are extruded/revolved <code>35.0°</code> dovetail grooves (<code>z=2.4..8.8 mm</code>) with <code>Manifold.revolve(profile, 32, 90)</code> quarter-circle pivot arcs. Node degree is capped at <code>≤ 3</code> and <code>exitS</code> is strictly forbidden from touching any Wide track, guaranteeing the Big Pin physically cannot lift out backwards. Continuous half-step Boolean checks verify <code>0.0000 mm³</code> path collision and solid Z-lock blocking.</p>
+            <h3>44.5° Dovetail &amp; Keyhole Exit Invariant</h3>
+            <p>Tracks are extruded/revolved <code>44.5°</code> flat-rimmed dovetail grooves (<code>z=1.8..6.8 mm</code>) with <code>Manifold.revolve(profile, 32, 90)</code> quarter-circle pivot arcs and a <code>0.70 mm</code> vertical bearing rim on each mushroom pin for crisp Z-lock. Node degree is capped at <code>≤ 3</code> and <code>exitS</code> is strictly forbidden from touching any Wide track, guaranteeing the Big Pin physically cannot lift out backwards. Continuous half-step Boolean checks verify <code>0.0000 mm³</code> path collision and solid Z-lock blocking.</p>
           </div>
           <div class="nerd-section">
             <h3>Blind Lid Coverage &amp; Solver Benchmarks</h3>
