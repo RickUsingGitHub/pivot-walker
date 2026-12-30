@@ -178,8 +178,8 @@
 
           <div class="card">
             <div class="slider-row" data-tip-title="Rim Rounding" data-tip="Softens the cap edge so it feels pleasant while pivoting and sliding.">
-              <div class="sl-head"><span>Rim Rounding</span><strong id="val-capRim">1.8 mm</strong></div>
-              <input type="range" id="inp-capRim" min="1.0" max="2.6" step="0.1" value="1.8" />
+              <div class="sl-head"><span>Rim Rounding</span><strong id="val-capRim">1.4 mm</strong></div>
+              <input type="range" id="inp-capRim" min="0.8" max="2.0" step="0.1" value="1.4" />
             </div>
             <div class="mini-note" id="size-note">Base Ø — · Cap Ø —</div>
           </div>
@@ -301,7 +301,7 @@
           </div>
           <div class="nerd-section">
             <h3>44.5° Dovetail &amp; Keyhole Exit Invariant</h3>
-            <p>Tracks are extruded/revolved <code>44.5°</code> flat-rimmed dovetail grooves (<code>z=1.8..6.8 mm</code>) with <code>Manifold.revolve(profile, 32, 90)</code> quarter-circle pivot arcs and a <code>0.70 mm</code> vertical bearing rim on each mushroom pin for crisp Z-lock. Node degree is capped at <code>≤ 3</code> and <code>exitS</code> is strictly forbidden from touching any Wide track, guaranteeing the Big Pin physically cannot lift out backwards. Two vertical through-floor lock sight holes (<code>Ø3.6 mm</code> under <code>startB</code>, <code>Ø2.4 mm</code> under <code>startS</code>) let you verify the deepest Start state from underneath without exposing any tracks. Continuous half-step Boolean checks verify <code>0.0000 mm³</code> path collision and solid Z-lock blocking.</p>
+            <p>Tracks are extruded/revolved <code>44.5°</code> flat-rimmed dovetail grooves (<code>z=1.4..5.1 mm</code>) with <code>Manifold.revolve(profile, 32, 90)</code> quarter-circle pivot arcs and a <code>0.65 mm</code> vertical bearing rim on each mushroom pin for crisp Z-lock. Node degree is capped at <code>≤ 3</code> and <code>exitS</code> is strictly forbidden from touching any Wide track, guaranteeing the Big Pin physically cannot lift out backwards. Two vertical through-floor lock sight holes (<code>Ø3.6 mm</code> under <code>startB</code>, <code>Ø2.4 mm</code> under <code>startS</code>) let you verify the deepest Start state from underneath without exposing any tracks. Continuous half-step Boolean checks verify <code>0.0000 mm³</code> path collision and solid Z-lock blocking.</p>
           </div>
           <div class="nerd-section">
             <h3>Blind Lid Coverage &amp; Solver Benchmarks</h3>

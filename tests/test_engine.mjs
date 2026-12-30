@@ -108,7 +108,7 @@ async function main() {
   const clampedHi = clampParams({ pitch: 15.0, clearance: 0.50 });
   assert.equal(clampedHi.clearance, 0.40, "clearance should clamp to 0.40 max");
   assert.equal(clampedHi.pitch, 15.5, "safe pitch floor should clamp to 15.5 at 0.40 clearance");
-  const customP = clampParams({ ...DEFAULT_PARAMS, board: "grid5", pitch: 16.0, clearance: 0.36, capStyle: "compact", capRim: 2.2, seed: 888, minLevel: 24, name: "my_walker" });
+  const customP = clampParams({ ...DEFAULT_PARAMS, board: "grid5", pitch: 16.0, clearance: 0.36, capStyle: "compact", capRim: 1.8, seed: 888, minLevel: 24, name: "my_walker" });
   assert.deepEqual(paramsFromHash(paramsToHash(customP)), customP);
 
   const pz0 = evolvePuzzle(DEFAULT_PARAMS);

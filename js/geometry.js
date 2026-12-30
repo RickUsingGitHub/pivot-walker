@@ -16,20 +16,20 @@ const BIG_HEAD_R = BIG_NECK_R + BIG_HEAD_H * TAN45; // 2.278 mm (Ø4.56 mm)
 const SMALL_NECK_R = 0.85;
 const SMALL_HEAD_H = 0.72;
 const SMALL_HEAD_R = SMALL_NECK_R + SMALL_HEAD_H * TAN45; // 1.558 mm (Ø3.12 mm)
-const HEAD_RIM = 0.70; // flat cylindrical bearing band at bottom of each head
+const HEAD_RIM = 0.65; // flat cylindrical bearing band at bottom of each head
 
 // Underside Lock Sight Holes beneath Start (B, S) — confirms "Fully Locked"
 const BIG_SIGHT_R = 1.80;   // Ø3.6 mm (< BIG_HEAD_R 2.278, > SMALL_HEAD_R 1.558)
 const SMALL_SIGHT_R = 1.20; // Ø2.4 mm (< SMALL_HEAD_R 1.558)
 
-// Vertical stack (mm) — assembled height 10.8 mm
-const Z_FLOOR = 1.80;
-const Z_VERT = 3.60;
-const Z_BASE_TOP = 6.80;
-const CAP_GAP = 0.40;
-const Z_CAP_BOT_ASM = Z_BASE_TOP + CAP_GAP; // 7.20 mm
-const CAP_THICK = 3.60;
-const PIN_Z_BOT_ASM = 2.40; // 0.60 mm above Z_FLOOR
+// Vertical stack (mm) — slim half-neck, assembled height 8.25 mm
+const Z_FLOOR = 1.40;
+const Z_VERT = 2.95;
+const Z_BASE_TOP = 5.10;
+const CAP_GAP = 0.35;
+const Z_CAP_BOT_ASM = Z_BASE_TOP + CAP_GAP; // 5.45 mm
+const CAP_THICK = 2.80;
+const PIN_Z_BOT_ASM = 1.85; // 0.45 mm above Z_FLOOR
 
 export function extractMesh(mf) {
   const m = mf.getMesh();
@@ -174,7 +174,7 @@ function computeRadii(puzzle, params) {
 
 function buildPieceA(wasm, puzzle, params, rBase) {
   const { CrossSection, Manifold } = wasm;
-  const ch = 1.0;
+  const ch = 0.8;
   const chR = ch * TAN45;
   const discCs = new CrossSection([[
     [0, 0],
@@ -237,7 +237,7 @@ function buildPieceA(wasm, puzzle, params, rBase) {
 function buildPieceBPrint(wasm, params, rCap) {
   const { CrossSection, Manifold } = wasm;
   const pitch = params.pitch;
-  const rim = Math.min(params.capRim, CAP_THICK - 1.0);
+  const rim = Math.min(params.capRim, CAP_THICK - 0.8);
   const chamfRad = (44.5 * Math.PI) / 180.0;
   const zChamf = rim * 0.45;
   const rBot = rim * 0.75;
@@ -254,7 +254,7 @@ function buildPieceBPrint(wasm, params, rCap) {
     const th = chamfRad * (1 - i / 6);
     pts.push([(rCap - rBot) + rBot * Math.cos(th), zMid - rBot * Math.sin(th)]);
   }
-  const rTopFil = Math.min(0.75, CAP_THICK - zMid - 0.1);
+  const rTopFil = Math.min(0.6, CAP_THICK - zMid - 0.1);
   if (rTopFil > 0.2) {
     pts.push([rCap, CAP_THICK - rTopFil]);
     pts.push([rCap - rTopFil, CAP_THICK]);
@@ -268,7 +268,7 @@ function buildPieceBPrint(wasm, params, rCap) {
   capCs.delete();
 
   // Big Pin at (-pitch/2, 0) pointing straight UP from z = CAP_THICK (flat-rimmed mushroom)
-  const pinLen = Z_CAP_BOT_ASM - PIN_Z_BOT_ASM; // 4.80 mm
+  const pinLen = Z_CAP_BOT_ASM - PIN_Z_BOT_ASM; // 3.60 mm
   const bigNeckH = pinLen - HEAD_RIM - BIG_HEAD_H;
   const bigCs = new CrossSection([[
     [0, CAP_THICK - 0.5],
@@ -463,13 +463,13 @@ export function buildPivotWalkerGeometry(wasm, params, puzzle, options = {}) {
     }
     const [exBX, exBY] = nodeWorldXY(N, puzzle.exitB, pitch);
     const [exSX, exSY] = nodeWorldXY(N, puzzle.exitS, pitch);
-    for (const lz of [0, 2, 5, 10]) {
+    for (const lz of [0, 2, 5, 8]) {
       const v = overlapAt(wasm, baseAMf, capBPrintMf, exBX, exBY, exSX, exSY, lz);
       if (v > maxExitColl) maxExitColl = v;
     }
     const [stBX, stBY] = nodeWorldXY(N, puzzle.startB, pitch);
     const [stSX, stSY] = nodeWorldXY(N, puzzle.startS, pitch);
-    for (const lz of [1.0, 1.5, 2.0, 2.5]) {
+    for (const lz of [0.8, 1.2, 1.6, 2.0]) {
       const sv = overlapAt(wasm, baseAMf, capBPrintMf, stBX, stBY, stSX, stSY, lz);
       if (sv > startLiftBlock) startLiftBlock = sv;
       const bv = overlapAt(wasm, baseAMf, capBPrintMf, exSX, exSY, exBX, exBY, lz);
