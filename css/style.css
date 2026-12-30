@@ -73,7 +73,13 @@ html, body {
   background: rgba(18,23,30,0.8); border: 1px solid rgba(58,75,97,0.72);
   backdrop-filter: blur(12px); flex-shrink: 0;
 }
-.brand-name { font-weight: 800; font-size: 11px; letter-spacing: 0.12em; color: #FFF; white-space: nowrap; }
+.brand-name { display: flex; align-items: center; gap: 6px; font-weight: 800; font-size: 11px; letter-spacing: 0.12em; color: #FFF; white-space: nowrap; }
+.brand-ver, .modal-ver {
+  font-family: var(--font-mono); font-size: 9.5px; font-weight: 700; letter-spacing: 0.02em;
+  padding: 1px 5px; border-radius: 5px; color: var(--brass);
+  background: var(--brass-soft); border: 1px solid rgba(224,169,82,0.35);
+}
+.modal-ver { font-size: 10.5px; margin-left: 6px; vertical-align: middle; }
 .brand-sub { font-size: 9.5px; color: var(--text-dim); margin-top: 1px; white-space: nowrap; }
 
 .hud-bar {
@@ -295,7 +301,7 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border-radius
 .nerd-stat { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; border-bottom: 1px solid rgba(40,52,68,0.55); color: var(--text-dim); }
 .nerd-stat strong { color: #EEF2F7; text-align: right; }
 
-@media (max-width: 1380px) { .brand-sub { display: none; } }
+@media (max-width: 1120px) { .brand-sub { display: none; } }
 @media (max-width: 1020px) {
   #studio { flex-direction: column; overflow-y: auto; }
   #stage { flex: 0 0 58vh; }

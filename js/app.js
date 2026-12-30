@@ -5,7 +5,7 @@
 
 import Module from "../vendor/manifold.js";
 import {
-  DEFAULT_PARAMS, PRESETS, clampParams, minSafePitch, paramsFromHash, paramsToHash,
+  APP_VERSION, DEFAULT_PARAMS, PRESETS, clampParams, minSafePitch, paramsFromHash, paramsToHash,
   parseDesign, puzzleKey, serializeDesign,
 } from "./params.js";
 import { estimateLevelRange, evolvePuzzle, rebuildFromRawPuzzle, searchPuzzleForMinLevel } from "./solver.js";
@@ -562,6 +562,8 @@ function wireUI() {
 
 async function boot() {
   try {
+    const bv = $("brand-ver"); if (bv) bv.textContent = `v${APP_VERSION}`;
+    const mv = $("modal-ver"); if (mv) mv.textContent = `v${APP_VERSION}`;
     const fromHash = paramsFromHash(window.location.hash);
     if (fromHash) state.params = fromHash;
     clampMinLevelToSettings();

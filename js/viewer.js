@@ -164,10 +164,13 @@ export class StudioViewer {
     for (const seg of gd.ribbonPts) {
       const col = seg.type === "pivotB" ? 0xF472B6 : seg.type === "pivotS" ? 0x2DD4BF : 0xE0A952;
       const curve = new THREE.CatmullRomCurve3(seg.pts.map(([x, y, z]) => new THREE.Vector3(x, y, z)));
-      grp.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 14, 0.72, 8, false), new THREE.MeshBasicMaterial({ color: col })));
+      grp.add(new THREE.Mesh(
+        new THREE.TubeGeometry(curve, 14, 0.36, 8, false),
+        new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.72 })
+      ));
     }
     const ring = (xy, r, col) => {
-      const m = new THREE.Mesh(new THREE.TorusGeometry(r, 0.55, 8, 24), new THREE.MeshBasicMaterial({ color: col }));
+      const m = new THREE.Mesh(new THREE.TorusGeometry(r, 0.42, 8, 24), new THREE.MeshBasicMaterial({ color: col }));
       m.position.set(xy[0], xy[1], gd.zBaseTop + 0.55);
       grp.add(m);
     };
@@ -175,6 +178,21 @@ export class StudioViewer {
     ring(gd.markers.startS, 2.2, 0x3DD68C);
     ring(gd.markers.exitB, 3.4, 0xE0A952);
     ring(gd.markers.exitS, 2.4, 0x2DD4BF);
+    return grp;
+  }
+
+  _makeSolidPins(gd) {
+    const grp = new THREE.Group();
+    const big = this._makePart(gd.bigPinLocal, 0xF5BE58, 0x7A4E0A, 0.32);
+    const small = this._makePart(gd.smallPinLocal, 0x38E8D0, 0x0B5C52, 0.28);
+    const barGeo = new THREE.BoxGeometry(gd.pitch, 1.35, 0.9);
+    const barMat = new THREE.MeshStandardMaterial({ color: 0xE8EEF5, metalness: 0.35, roughness: 0.35 });
+    const bar = new THREE.Mesh(barGeo, barMat);
+    bar.position.set(0, 0, (gd.zCapBot ?? gd.zBaseTop + 0.35) + 0.45);
+    grp.add(bar);
+    grp.add(big);
+    grp.add(small);
+    grp.userData.parts = [big, small];
     return grp;
   }
 
@@ -195,6 +213,8 @@ export class StudioViewer {
       baseA: this._makePart(geomData.printA, COLOR_A, EDGE_A, 0.22),
       capPrintB: this._makePart(geomData.printB, COLOR_B, EDGE_B, 0.36),
       capAsmB: this._makePart(geomData.capLocal, COLOR_B, EDGE_B, 0.36),
+      capDiscAsm: this._makePart(geomData.capDiscLocal, COLOR_B, EDGE_B, 0.36),
+      pinsAsm: this._makeSolidPins(geomData),
       overlay: this._makeOverlay(geomData),
     };
     for (const grp of Object.values(this.meshes)) this.modelGroup.add(grp);
@@ -213,41 +233,64 @@ export class StudioViewer {
 
   applyState() {
     if (!this.geomData) return;
-    const { baseA, capPrintB, capAsmB, overlay } = this.meshes;
+    const { baseA, capPrintB, capAsmB, capDiscAsm, pinsAsm, overlay } = this.meshes;
     const gd = this.geomData;
-    for (const g of [baseA, capPrintB, capAsmB, overlay]) {
+    for (const g of [baseA, capPrintB, capAsmB, capDiscAsm, pinsAsm, overlay]) {
       g.visible = false;
       g.position.set(0, 0, 0);
       g.rotation.set(0, 0, 0);
       if (g.userData.edges) g.userData.edges.visible = this.showEdges;
+      if (g.userData.parts) {
+        for (const p of g.userData.parts) if (p.userData.edges) p.userData.edges.visible = this.showEdges;
+      }
     }
 
     const setOp = (g, op) => {
       g.userData.mat.transparent = op < 1;
       g.userData.mat.opacity = op;
       g.userData.mat.depthWrite = op >= 1;
-      g.userData.edgesMat.opacity = op < 1 ? 0.22 : 0.55;
+      g.userData.edgesMat.opacity = op < 1 ? 0.18 : 0.55;
       g.userData.mat.needsUpdate = true;
     };
 
     const m = this.viewMode;
     if (m === "sealed") {
       baseA.visible = true;
-      capAsmB.visible = true;
       setOp(baseA, 1.0);
-      setOp(capAsmB, this.xray ? 0.20 : 1.0);
       const pose = gd.getCapPoseAtStep(this.solveStep);
       capAsmB.position.set(pose.mx, pose.my, pose.liftZ);
       capAsmB.rotation.set(0, 0, pose.angRad);
-      overlay.visible = this.xray;
+      capDiscAsm.position.set(pose.mx, pose.my, pose.liftZ);
+      capDiscAsm.rotation.set(0, 0, pose.angRad);
+      pinsAsm.position.set(pose.mx, pose.my, pose.liftZ);
+      pinsAsm.rotation.set(0, 0, pose.angRad);
+      if (this.xray) {
+        capDiscAsm.visible = true;
+        setOp(capDiscAsm, 0.14);
+        pinsAsm.visible = true;
+        overlay.visible = true;
+      } else {
+        capAsmB.visible = true;
+        setOp(capAsmB, 1.0);
+      }
     } else if (m === "exploded") {
       baseA.visible = true;
-      capAsmB.visible = true;
       setOp(baseA, 1.0);
-      setOp(capAsmB, this.xray ? 0.35 : 1.0);
       const pose = gd.getCapPoseAtStep(0);
-      capAsmB.position.set(pose.mx, pose.my, 38.0);
+      capAsmB.position.set(pose.mx, pose.my, 34.0);
       capAsmB.rotation.set(0, 0, pose.angRad);
+      capDiscAsm.position.set(pose.mx, pose.my, 34.0);
+      capDiscAsm.rotation.set(0, 0, pose.angRad);
+      pinsAsm.position.set(pose.mx, pose.my, 34.0);
+      pinsAsm.rotation.set(0, 0, pose.angRad);
+      if (this.xray) {
+        capDiscAsm.visible = true;
+        setOp(capDiscAsm, 0.22);
+        pinsAsm.visible = true;
+      } else {
+        capAsmB.visible = true;
+        setOp(capAsmB, 1.0);
+      }
       overlay.visible = true;
     } else if (m === "plate") {
       baseA.visible = true;

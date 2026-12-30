@@ -106,12 +106,13 @@ export function nodeWorldXY(N, id, pitch) {
   return [(gx - half) * pitch, (gy - half) * pitch];
 }
 
+function arcIdKey(arc) {
+  return arc.a < arc.b ? `${arc.center}|${arc.a}|${arc.b}` : `${arc.center}|${arc.b}|${arc.a}`;
+}
+
 function buildArcMap(arcs) {
   const map = new Map();
-  for (const arc of arcs) {
-    const k = arc.a < arc.b ? `${arc.center}|${arc.a}|${arc.b}` : `${arc.center}|${arc.b}|${arc.a}`;
-    map.set(k, arc);
-  }
+  for (const arc of arcs) map.set(arcIdKey(arc), arc);
   return map;
 }
 
@@ -317,25 +318,51 @@ function finalizePuzzle(board, straightsMap, arcs, startB, startS, exitB, exitS)
   const pathInfo = extractPathFromReverse(board.N, bfs, startB, startS, exitB, exitS);
   if (!pathInfo) return null;
 
-  const { deg, nodeW } = computeDegreesAndWidths(straightsMap, arcs);
-  let maxDeg = 0;
-  for (const d of deg.values()) if (d > maxDeg) maxDeg = d;
-
+  // Prune any disconnected or untraversable orphan tracks
+  const usedStraights = new Set();
+  const usedArcs = new Set();
   const reachableStates = [];
   for (const k of bfs.dist.keys()) {
     const b = (k / 128) | 0;
     const s = k - b * 128;
     reachableStates.push([b, s]);
+    for (const mv of getNeighbors(board.N, board.active, straightsMap, arcMap, b, s)) {
+      if (mv.type === "pivotS" || mv.type === "pivotB") {
+        usedArcs.add(arcIdKey(mv.arc));
+      } else if (mv.type === "slide") {
+        if (mv.b === s) {
+          usedStraights.add(edgeKey(b, s));
+          usedStraights.add(edgeKey(s, mv.s));
+        } else {
+          usedStraights.add(edgeKey(mv.b, b));
+          usedStraights.add(edgeKey(b, s));
+        }
+      }
+    }
   }
+
+  const prunedStraights = new Map();
+  for (const [k, w] of straightsMap.entries()) {
+    if (usedStraights.has(k)) prunedStraights.set(k, w);
+  }
+  const prunedArcs = arcs.filter((a) => usedArcs.has(arcIdKey(a)));
+
+  const { deg, nodeW } = computeDegreesAndWidths(prunedStraights, prunedArcs);
+  for (const [b, s] of reachableStates) {
+    nodeW.set(b, "W");
+    if (!nodeW.has(s)) nodeW.set(s, "N");
+  }
+  let maxDeg = 0;
+  for (const d of deg.values()) if (d > maxDeg) maxDeg = d;
 
   return {
     board: board.id,
     N: board.N,
-    straights: Array.from(straightsMap.entries()).map(([k, width]) => {
+    straights: Array.from(prunedStraights.entries()).map(([k, width]) => {
       const dash = k.indexOf("-");
       return { a: Number(k.slice(0, dash)), b: Number(k.slice(dash + 1)), width };
     }),
-    arcs: arcs.map((a) => ({ center: a.center, a: a.a, b: a.b, width: a.width })),
+    arcs: prunedArcs.map((a) => ({ center: a.center, a: a.a, b: a.b, width: a.width })),
     nodeWidths: Array.from(nodeW.entries()).map(([node, width]) => ({ node, width })),
     startB,
     startS,
@@ -471,12 +498,13 @@ function walkCandidate(board, rng) {
   const [exitB, exitS] = states[Math.floor(rng() * states.length)];
   let curB = exitB, curS = exitS;
   const visited = new Set([stateKey(exitB, exitS)]);
+  const visitedList = [[exitB, exitS]];
   const maxSteps = Math.max(18, Math.round(states.length * 0.65));
   let lastType = "";
 
-  for (let s = 0; s < maxSteps; s++) {
-    const bx = curB % N, by = (curB / N) | 0;
-    const sx = curS % N, sy = (curS / N) | 0;
+  const collectCands = (b0, s0, prevType) => {
+    const bx = b0 % N, by = (b0 / N) | 0;
+    const sx = s0 % N, sy = (s0 / N) | 0;
     const dxS = sx - bx, dyS = sy - by;
     const dxB = bx - sx, dyB = by - sy;
     const cands = [];
@@ -485,10 +513,10 @@ function walkCandidate(board, rng) {
       const s2x = bx + nx, s2y = by + ny;
       if (s2x < 0 || s2x >= N || s2y < 0 || s2y >= N) continue;
       const s2 = s2y * N + s2x;
-      if (!active[s2] || visited.has(stateKey(curB, s2))) continue;
-      const w = (curS === exitS || s2 === exitS) ? "N" : (rng() < 0.30 ? "W" : "N");
-      if (canAddArc(curB, curS, s2, w, exitS)) {
-        cands.push({ type: "pivotS", weight: lastType === "pivotS" ? 1.0 : 2.8, toB: curB, toS: s2, fn: () => addArc(curB, curS, s2, w) });
+      if (!active[s2] || visited.has(stateKey(b0, s2))) continue;
+      const w = (s0 === exitS || s2 === exitS) ? "N" : (rng() < 0.30 ? "W" : "N");
+      if (canAddArc(b0, s0, s2, w, exitS)) {
+        cands.push({ type: "pivotS", weight: prevType === "pivotS" ? 1.0 : 2.8, toB: b0, toS: s2, fn: () => addArc(b0, s0, s2, w) });
       }
     }
 
@@ -496,25 +524,25 @@ function walkCandidate(board, rng) {
       const b2x = sx + nx, b2y = sy + ny;
       if (b2x < 0 || b2x >= N || b2y < 0 || b2y >= N) continue;
       const b2 = b2y * N + b2x;
-      if (!active[b2] || visited.has(stateKey(b2, curS))) continue;
-      if (canAddArc(curS, curB, b2, "W", exitS)) {
-        cands.push({ type: "pivotB", weight: lastType === "pivotB" ? 1.0 : 3.1, toB: b2, toS: curS, fn: () => addArc(curS, curB, b2, "W") });
+      if (!active[b2] || visited.has(stateKey(b2, s0))) continue;
+      if (canAddArc(s0, b0, b2, "W", exitS)) {
+        cands.push({ type: "pivotB", weight: prevType === "pivotB" ? 1.0 : 3.1, toB: b2, toS: s0, fn: () => addArc(s0, b0, b2, "W") });
       }
     }
 
     const fx = sx + dxS, fy = sy + dyS;
     if (fx >= 0 && fx < N && fy >= 0 && fy < N) {
       const wNode = fy * N + fx;
-      if (active[wNode] && !visited.has(stateKey(curS, wNode))) {
-        const wSW = (curS === exitS || wNode === exitS) ? "N" : (rng() < 0.35 ? "W" : "N");
-        const add1 = straightsMap.has(edgeKey(curB, curS)) ? 0 : 1;
-        const add2 = straightsMap.has(edgeKey(curS, wNode)) ? 0 : 1;
+      if (active[wNode] && !visited.has(stateKey(s0, wNode))) {
+        const wSW = (s0 === exitS || wNode === exitS) ? "N" : (rng() < 0.35 ? "W" : "N");
+        const add1 = straightsMap.has(edgeKey(b0, s0)) ? 0 : 1;
+        const add2 = straightsMap.has(edgeKey(s0, wNode)) ? 0 : 1;
         if (
-          (deg.get(curS) || 0) + add1 + add2 <= 3 &&
-          canAddEdge(curB, curS, "W", exitS) &&
-          canAddEdge(curS, wNode, wSW, exitS)
+          (deg.get(s0) || 0) + add1 + add2 <= 3 &&
+          canAddEdge(b0, s0, "W", exitS) &&
+          canAddEdge(s0, wNode, wSW, exitS)
         ) {
-          cands.push({ type: "slide", weight: lastType === "slide" ? 0.9 : 2.7, toB: curS, toS: wNode, fn: () => { addEdge(curB, curS, "W"); addEdge(curS, wNode, wSW); } });
+          cands.push({ type: "slide", weight: prevType === "slide" ? 0.9 : 2.7, toB: s0, toS: wNode, fn: () => { addEdge(b0, s0, "W"); addEdge(s0, wNode, wSW); } });
         }
       }
     }
@@ -522,50 +550,58 @@ function walkCandidate(board, rng) {
     const rx = bx - dxS, ry = by - dyS;
     if (rx >= 0 && rx < N && ry >= 0 && ry < N) {
       const wNode = ry * N + rx;
-      if (active[wNode] && !visited.has(stateKey(wNode, curB))) {
-        const wBS = (curB === exitS || curS === exitS) ? "N" : (rng() < 0.35 ? "W" : "N");
-        const add1 = straightsMap.has(edgeKey(wNode, curB)) ? 0 : 1;
-        const add2 = straightsMap.has(edgeKey(curB, curS)) ? 0 : 1;
+      if (active[wNode] && !visited.has(stateKey(wNode, b0))) {
+        const wBS = (b0 === exitS || s0 === exitS) ? "N" : (rng() < 0.35 ? "W" : "N");
+        const add1 = straightsMap.has(edgeKey(wNode, b0)) ? 0 : 1;
+        const add2 = straightsMap.has(edgeKey(b0, s0)) ? 0 : 1;
         if (
-          (deg.get(curB) || 0) + add1 + add2 <= 3 &&
-          canAddEdge(wNode, curB, "W", exitS) &&
-          canAddEdge(curB, curS, wBS, exitS)
+          (deg.get(b0) || 0) + add1 + add2 <= 3 &&
+          canAddEdge(wNode, b0, "W", exitS) &&
+          canAddEdge(b0, s0, wBS, exitS)
         ) {
-          cands.push({ type: "slide", weight: lastType === "slide" ? 0.9 : 2.7, toB: wNode, toS: curB, fn: () => { addEdge(wNode, curB, "W"); addEdge(curB, curS, wBS); } });
+          cands.push({ type: "slide", weight: prevType === "slide" ? 0.9 : 2.7, toB: wNode, toS: b0, fn: () => { addEdge(wNode, b0, "W"); addEdge(b0, s0, wBS); } });
         }
       }
     }
+    return cands;
+  };
 
-    if (!cands.length) break;
+  const pickWeighted = (cands) => {
     let tot = 0;
     for (const c of cands) tot += c.weight;
     let r = rng() * tot;
-    let pick = cands[cands.length - 1];
-    for (const c of cands) { r -= c.weight; if (r <= 0) { pick = c; break; } }
+    for (const c of cands) { r -= c.weight; if (r <= 0) return c; }
+    return cands[cands.length - 1];
+  };
 
+  for (let s = 0; s < maxSteps; s++) {
+    const cands = collectCands(curB, curS, lastType);
+    if (!cands.length) break;
+    const pick = pickWeighted(cands);
     pick.fn();
     curB = pick.toB;
     curS = pick.toS;
     lastType = pick.type;
     visited.add(stateKey(curB, curS));
+    visitedList.push([curB, curS]);
   }
 
-  // Add a few deceptive extra branches (rarely creating shortcuts because of strict BFS)
-  const extraTracks = 2 + Math.floor(rng() * 5);
-  for (let k = 0; k < extraTracks; k++) {
-    if (rng() < 0.55) {
-      const cellOpts = board.cells[Math.floor(rng() * board.cells.length)];
-      const picked = cellOpts[Math.floor(rng() * cellOpts.length)];
-      const w = rng() < 0.55 ? "W" : "N";
-      if (canAddArc(picked.center, picked.a, picked.b, w, exitS)) {
-        addArc(picked.center, picked.a, picked.b, w);
-      }
-    } else {
-      const [a, b] = board.allEdges[Math.floor(rng() * board.allEdges.length)];
-      const w = rng() < 0.55 ? "W" : "N";
-      if (canAddEdge(a, b, w, exitS)) {
-        addEdge(a, b, w);
-      }
+  // Add reachable deceptive dead-end branches rooted on visited states (zero orphans)
+  const extraBranches = 2 + Math.floor(rng() * 5);
+  for (let k = 0; k < extraBranches; k++) {
+    let [b0, s0] = visitedList[Math.floor(rng() * visitedList.length)];
+    const branchLen = rng() < 0.5 ? 2 : 1;
+    let prevType = "";
+    for (let step = 0; step < branchLen; step++) {
+      const cands = collectCands(b0, s0, prevType);
+      if (!cands.length) break;
+      const pick = pickWeighted(cands);
+      pick.fn();
+      b0 = pick.toB;
+      s0 = pick.toS;
+      prevType = pick.type;
+      visited.add(stateKey(b0, s0));
+      visitedList.push([b0, s0]);
     }
   }
 

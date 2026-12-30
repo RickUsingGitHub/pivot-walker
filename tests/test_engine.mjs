@@ -16,6 +16,46 @@ async function main() {
   console.log("1. Manifold-3D WASM initialized OK");
 
   // --- Evolution across all 4 boards + invariants + determinism ---
+  const checkNoOrphans = (pz, label) => {
+    const eKey = (a, b) => (a < b ? `${a}-${b}` : `${b}-${a}`);
+    const aKey = (a) => (a.a < a.b ? `${a.center}|${a.a}|${a.b}` : `${a.center}|${a.b}|${a.a}`);
+    const sMap = new Map(pz.straights.map((e) => [eKey(e.a, e.b), e.width]));
+    const aMap = new Map(pz.arcs.map((a) => [aKey(a), a]));
+    const usedS = new Set();
+    const usedA = new Set();
+    const N = pz.N;
+    for (const [b, s] of pz.reachableStates) {
+      const bx = b % N, by = (b / N) | 0;
+      const sx = s % N, sy = (s / N) | 0;
+      const dxS = sx - bx, dyS = sy - by;
+      const dxB = bx - sx, dyB = by - sy;
+      for (const [nx, ny] of [[-dyS, dxS], [dyS, -dxS]]) {
+        const s2x = bx + nx, s2y = by + ny;
+        if (s2x < 0 || s2x >= N || s2y < 0 || s2y >= N) continue;
+        const k = aKey({ center: b, a: s, b: s2y * N + s2x });
+        if (aMap.has(k)) usedA.add(k);
+      }
+      for (const [nx, ny] of [[-dyB, dxB], [dyB, -dxB]]) {
+        const b2x = sx + nx, b2y = sy + ny;
+        if (b2x < 0 || b2x >= N || b2y < 0 || b2y >= N) continue;
+        const k = aKey({ center: s, a: b, b: b2y * N + b2x });
+        if (aMap.has(k) && aMap.get(k).width === "W") usedA.add(k);
+      }
+      const fx = sx + dxS, fy = sy + dyS;
+      if (fx >= 0 && fx < N && fy >= 0 && fy < N) {
+        const w = fy * N + fx;
+        if (sMap.get(eKey(b, s)) === "W" && sMap.has(eKey(s, w))) { usedS.add(eKey(b, s)); usedS.add(eKey(s, w)); }
+      }
+      const rx = bx - dxS, ry = by - dyS;
+      if (rx >= 0 && rx < N && ry >= 0 && ry < N) {
+        const w = ry * N + rx;
+        if (sMap.get(eKey(w, b)) === "W" && sMap.has(eKey(b, s))) { usedS.add(eKey(w, b)); usedS.add(eKey(b, s)); }
+      }
+    }
+    for (const e of pz.straights) assert.ok(usedS.has(eKey(e.a, e.b)), `${label} orphan straight ${e.a}-${e.b}`);
+    for (const a of pz.arcs) assert.ok(usedA.has(aKey(a)), `${label} orphan arc c=${a.center} ${a.a}-${a.b}`);
+  };
+
   for (const [board, seed] of [["oct4", 104], ["grid4", 404], ["oct5", 2026], ["grid5", 505]]) {
     const t0 = performance.now();
     const pz = evolvePuzzle({ board, seed });
@@ -23,7 +63,13 @@ async function main() {
     assert.ok(pz.turns >= 8, `${board} too shallow: ${pz.turns}`);
     assert.equal(pz.exitSIsNarrow, true, `${board} exitS must be strictly Narrow`);
     assert.ok(pz.maxDeg <= 3, `${board} maxDeg ${pz.maxDeg} > 3`);
+    checkNoOrphans(pz, `${board}:${seed}`);
     console.log(`   evolve ${board.padEnd(5)} seed=${seed}: LVL ${pz.turns} (${pz.nPivotB}B/${pz.nPivotS}S/${pz.nSlide}SL, ${pz.deadEnds} dead, ${pz.reachable}/${pz.totalStates} states) (${dt.toFixed(1)} ms)`);
+  }
+  for (const board of ["oct4", "grid4", "oct5", "grid5"]) {
+    for (const seed of [11, 42, 777, 1337]) {
+      checkNoOrphans(evolvePuzzle({ board, seed }), `${board}:${seed}`);
+    }
   }
   const d1 = evolvePuzzle({ board: "oct5", seed: 777 });
   const d2 = evolvePuzzle({ board: "oct5", seed: 777 });
@@ -60,6 +106,9 @@ async function main() {
     assert.equal(a.maxExitColl, 0, `${label} exit lift collision ${a.maxExitColl}`);
     assert.ok(a.startLiftBlock > 1.0, `${label} start Z-lock too weak: ${a.startLiftBlock}`);
     assert.ok(a.backwardsExitBlock > 1.0, `${label} backwards exit not blocked: ${a.backwardsExitBlock}`);
+    assert.ok(g.capDiscLocal.verts.length > 0 && g.capDiscLocal.indices.length > 0, `${label} capDiscLocal empty`);
+    assert.ok(g.bigPinLocal.verts.length > 0 && g.bigPinLocal.indices.length > 0, `${label} bigPinLocal empty`);
+    assert.ok(g.smallPinLocal.verts.length > 0 && g.smallPinLocal.indices.length > 0, `${label} smallPinLocal empty`);
 
     // Verify underside Lock Sight Holes are cut cleanly through Base A's floor beneath Start (B, S)
     if (label === "oct4_blind" || label === "oct5_blind") {

@@ -295,10 +295,7 @@ function buildPieceBPrint(wasm, params, rCap) {
   smCs.delete();
 
   const out = Manifold.union([disc, bigPin, smPin]);
-  disc.delete();
-  bigPin.delete();
-  smPin.delete();
-  return out;
+  return { capB: out, disc, bigPin, smPin };
 }
 
 function poseCapAt(capPrint, bx, by, sx, sy, liftZ = 0) {
@@ -373,17 +370,27 @@ export function buildPivotWalkerGeometry(wasm, params, puzzle, options = {}) {
   const N = puzzle.N;
 
   const baseAMf = buildPieceA(wasm, puzzle, params, rBase);
-  const capBPrintMf = buildPieceBPrint(wasm, params, rCap);
+  const { capB: capBPrintMf, disc: capDiscMf, bigPin: bigPinMf, smPin: smPinMf } = buildPieceBPrint(wasm, params, rCap);
 
   const printA = extractMesh(baseAMf);
   const printB = extractMesh(capBPrintMf);
   const audA = auditSlicer(wasm, baseAMf, printA);
   const audB = auditSlicer(wasm, capBPrintMf, printB);
 
-  // Build local flipped cap mesh (centered at midpoint, z_asm = Z_CAP_BOT_ASM..+CAP_THICK) for instant animation
-  const capLocalMf = capBPrintMf.rotate([180, 0, 0]).translate([0, 0, Z_CAP_BOT_ASM + CAP_THICK]);
-  const capLocal = extractMesh(capLocalMf);
-  capLocalMf.delete();
+  // Build local flipped cap & separate pin meshes (centered at midpoint) for instant animation with solid pins
+  const flipLocal = (mf) => {
+    const f = mf.rotate([180, 0, 0]).translate([0, 0, Z_CAP_BOT_ASM + CAP_THICK]);
+    const mesh = extractMesh(f);
+    f.delete();
+    return mesh;
+  };
+  const capLocal = flipLocal(capBPrintMf);
+  const capDiscLocal = flipLocal(capDiscMf);
+  const bigPinLocal = flipLocal(bigPinMf);
+  const smallPinLocal = flipLocal(smPinMf);
+  capDiscMf.delete();
+  bigPinMf.delete();
+  smPinMf.delete();
 
   // Pose helper returning { bx, by, sx, sy, mx, my, angRad, liftZ, moveType, label }
   const getCapPoseAtStep = (stepFloat) => {
@@ -510,11 +517,15 @@ export function buildPivotWalkerGeometry(wasm, params, puzzle, options = {}) {
     rCap,
     pitch,
     zBaseTop: Z_BASE_TOP,
+    zCapBot: Z_CAP_BOT_ASM,
     bigHeadR: BIG_HEAD_R,
     smallHeadR: SMALL_HEAD_R,
     printA,
     printB,
     capLocal,
+    capDiscLocal,
+    bigPinLocal,
+    smallPinLocal,
     plateOffsetA,
     plateOffsetB,
     ribbonPts,
